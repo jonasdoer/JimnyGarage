@@ -1,6 +1,8 @@
-# Jimny Garage 1.0
+# Jimny Garage 1.1
 
-Deutsches Fahrzeugtagebuch als statische Progressive Web App für den Suzuki Jimny JB53 1.5 DDiS. Die Anwendung läuft ohne Konto und ohne Scriptable. Alle Laufzeitbibliotheken und die deutsche Texterkennung sind enthalten. Für die Benutzung ist kein Build nötig.
+**Neu für iPhone und PC** · [Google Drive einrichten und vorhandene Daten übernehmen](SYNC.md). Der Abgleich ist bis zur ausdrücklichen Aktivierung ausgeschaltet.
+
+Deutsches Fahrzeugtagebuch als statische Progressive Web App für den Suzuki Jimny JB53 1.5 DDiS. Im lokalen Betrieb läuft die Anwendung ohne Konto und ohne Scriptable. Alle Laufzeitbibliotheken und die deutsche Texterkennung sind enthalten. Für die Benutzung ist kein Build nötig.
 
 **Dieser Ordner ist für das Hosting vorgesehen.** Privates ZIP, Einzeldatei-Vorschau, Originalbilder, Backups und eigene Dokumente gehören außerhalb des Repositories. Das stilisierte Fahrzeugsymbol ist Teil des Designs und wird beim Hosting öffentlich sichtbar. Das Modellprofil ist allgemein, das Feld für die FIN bleibt bis zur Einrichtung leer.
 
@@ -53,7 +55,7 @@ Deutsches Fahrzeugtagebuch als statische Progressive Web App für den Suzuki Jim
 4. In der App unter **Mehr → Daten und Sicherung → Auf Updates prüfen** online prüfen. Nach Abschluss des Downloads alle Fenster dieser App schließen, auch in Safari. Erneut öffnen und die Daten kontrollieren. Die App löscht bei einem Update nur alte Programm-Caches ihres eigenen Pfads. IndexedDB bleibt separat erhalten. Gespeicherte Einträge, Anlagen und Einstellungen liegen nicht im Code.
 5. Website-Daten und das Homescreen-Symbol für ein Update stehen lassen. Bei einer leeren Ansicht zuerst Adresse, Browser und Start über das gewohnte Symbol kontrollieren. Bei Bedarf über die Sicherung wiederherstellen. Das Backup ist wichtig, weil Browser unter Speicherdruck lokale Daten entfernen können. „Beständigen Speicher anfragen“ ist nur bei verfügbarer Browserfunktion sichtbar und die Zusage hängt vom Browser ab.
 
-Keine automatische Synchronisierung. Die Version der Datenstruktur, Datensatz-IDs, Revisionskontrolle bei konkurrierenden Fenstern und die getrennte Dateiverwaltung bieten Anknüpfungspunkte für eine spätere Synchronisierung. Ein GitHub-Pages-Aufruf übermittelt dem Hoster übliche HTTP-Anfragedaten. Die App lädt deine lokalen Einträge nicht auf GitHub hoch. Projekte unter demselben Web-Ursprung teilen sich die Sicherheitsgrenze des Browsers. Für sensible Dokumente möglichst eine eigene vertrauenswürdige Domain verwenden und auf derselben Domain keine fremden Apps betreiben.
+Optional lässt sich die Garage über ein eigenes Google Apps Script abgleichen. Bitte die Hinweise in [SYNC.md](SYNC.md) beachten. Ein GitHub-Pages-Aufruf übermittelt dem Hoster übliche HTTP-Anfragedaten. Die App lädt deine lokalen Einträge nicht auf GitHub hoch. Projekte unter demselben Web-Ursprung teilen sich die Sicherheitsgrenze des Browsers. Für sensible Dokumente möglichst eine eigene vertrauenswürdige Domain verwenden und auf derselben Domain keine fremden Apps betreiben.
 
 [WebKit zur Speicherung und Löschung von Websitedaten](https://webkit.org/blog/14403/updates-to-storage-policy/)
 
@@ -67,8 +69,8 @@ Die ursprüngliche Wartungstabelle war nicht als überprüfbares Dokument verfü
 
 Die Module in js trennen Darstellung, Fachlogik, OCR, Dokumente, Katalog, Exporte und IndexedDB. Aktualisierungen erfolgen über eine gemeinsame Transaktion für Nutzdaten und Anlagen. Das Versionsfeld des JSON-Backups ist unabhängig von der Service-Worker-Version. Ändert sich das Datenformat in einer Folgeversion, muss die zugehörige Migration ältere Versionen lesen können.
 
-- Für die elf reproduzierbaren Fachtests reicht Node.js 22 oder neuer. Im entpackten Projekt `node --test tests/garage.test.js` aufrufen. Die Tests schreiben keine Nutzerdaten.
-- Im Entwicklungsdurchlauf in Chromium und Playwright-WebKit geprüft wurden Profildatei, Offline-Neustart, synthetischer deutschsprachiger Bon, Teilbetankung, Wartung, Bildanhang, Teileposition, PDF-Vorschau, Exporte, JSON-Wiederherstellung und Seitenbreiten von 320 bis 1.440 CSS-Pixeln. WebKit lief unter Linux mit mobiler Emulation. Die Tests verwendeten eine getrennte Datenbank. Die Bilder und Werte der Testbons sind nicht in der produktiven Datenbank enthalten.
+- Für die 15 reproduzierbaren Fachtests reicht Node.js 22 oder neuer. Im entpackten Projekt `node --test tests/*.test.js` aufrufen. Die Tests schreiben keine Nutzerdaten.
+- Im Entwicklungsdurchlauf der Basisversion in Chromium und Playwright-WebKit geprüft wurden Profildatei, Offline-Neustart, synthetischer deutschsprachiger Bon, Teilbetankung, Wartung, Bildanhang, Teileposition, PDF-Vorschau, Exporte, JSON-Wiederherstellung und Seitenbreiten von 320 bis 1.440 CSS-Pixeln. WebKit lief unter Linux mit mobiler Emulation. Die Tests verwendeten eine getrennte Datenbank. Die Bilder und Werte der Testbons sind nicht in der produktiven Datenbank enthalten.
 - Zusätzlich in Chromium geprüft wurden die Einzeldatei mit OCR und Neuladen, alte JSON-Formate anhand nachgebildeter Sicherungen, ein fehlender Anhang und ein Service-Worker-Wechsel ohne Verlust der Daten oder der Anlage.
 - Auf echten Geräten offen sind Kameraverhalten, HEIC, Fotos-App, Safari-Installation, Home-Bildschirm, Sicherheitsabstände, Speichergrenzen großer Backups, ICS-Import sowie ein realer Tankbeleg. GitHub Pages wurde nicht aktiviert. Eine Browser-Vorschau im Chat kann Skripte und Downloads sperren.
 - Drittkomponenten liegen lokal in libraries. Verwendet werden Tesseract.js 6.0.1, tesseract.js-core 6.0.0, deutsche LSTM-Daten über @tesseract.js-data/deu 1.0.0, fflate 0.8.4, jsPDF 4.2.1, PDF.js 4.10.38 und Lucide 0.468.0. Lizenzen liegen in libraries/licenses und assets/fonts. Die Benutzeroberfläche verwendet die Systemschrift.

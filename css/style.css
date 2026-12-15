@@ -1416,3 +1416,36 @@ details[open] summary:before {
     margin-top: 12px;
   }
 }
+
+/* Geräteabgleich */
+.driveBadge,.driveState {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:var(--green);
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+.driveBadge {
+  background:var(--glass);
+  border:1px solid var(--line);
+  padding:10px 15px;
+  min-height:42px;
+  font-size:13px;
+  border-radius:20px;
+  max-width:100%;
+  margin-bottom:12px;
+}
+[data-drive-state="attention"] :is(.driveState,.driveBadge) {color:var(--warn)}
+.drivePanel,.driveCard {
+  display:grid;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+}
+.drivePanel {max-width:620px;margin-inline:auto}
+.driveCard {padding:20px}
+.drivePanel .btn {height:auto;min-height:48px;white-space:normal;text-align:center;justify-content:center;text-decoration:none}
+.driveNote,.driveDiff {color:var(--dim);font-size:15px;overflow-wrap:anywhere;line-height:1.55}
+.driveDiff {padding:12px;background:var(--soft);border-radius:12px;white-space:pre-wrap;color:var(--ink)}
+.field textarea.scriptText {height:42vh;font:13px/1.5 monospace}

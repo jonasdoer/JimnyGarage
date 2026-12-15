@@ -11,7 +11,7 @@ import {
   ledger,
   recent,
 } from './model.js'
-import { get, save, change, decode, encode, refs, readFile, put } from './database.js'
+import { link, get, save, change, decode, encode, refs, readFile, put } from './database.js'
 import {
   actions,
   pick,
@@ -35,7 +35,7 @@ const validId = (s) =>
   !['__proto__', 'constructor', 'prototype'].includes(s)
 const money = (n) => typeof n === 'number' && isFinite(n) && n >= 0 && n < 1e9
 const whole = (n) => money(n) && Number.isInteger(n)
-function validation(d, files) {
+export function validation(d, files) {
   check(
     d.version === 3 &&
       d.vehicle &&
@@ -219,6 +219,10 @@ export async function parseBackup(file) {
 }
 actions.restore = () =>
   pick(async (f) => {
+    check(
+      !link?.url,
+      'Bitte vor dem Ersetzen aller Daten unter Mehr die Verbindung trennen. Kopplungsdatei vorher sichern.',
+    )
     notify('Sicherung wird geprüft …')
     const { d, files, old } = await parseBackup(f)
     if (
@@ -238,6 +242,7 @@ actions.restore = () =>
       notify('Abgebrochen')
       return
     }
+    check(!link?.url, 'Verbindung zuerst trennen.')
     await save(d, files)
     close()
     go('garage')

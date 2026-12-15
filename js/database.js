@@ -4,6 +4,31 @@ let db,
   files = new Map()
 export const preview = !!globalThis.JG
 export const get = () => current
+export let link = null
+// Die Verbindung liegt außerhalb der exportierten Garage. Jeder Wechsel hat eine eigene Kennung.
+export async function setLink(next, expected = link) {
+  check(db && expected === link, 'Verbindung geändert. Bitte neu laden.')
+  const replacement = next ? { ...next, stamp: uid() } : null
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('meta', 'readwrite')
+    const m = tx.objectStore('meta'),
+      req = m.get('link')
+    req.onsuccess = () => {
+      if (req.result?.stamp !== expected?.stamp) return tx.abort()
+      m.put(replacement, 'link')
+    }
+    tx.oncomplete = resolve
+    tx.onabort = () =>
+      reject(Error('Verbindung konnte nicht gespeichert werden. Andere Fenster schließen und neu laden.'))
+  })
+  link = replacement
+}
+export async function stillLinked(ctx) {
+  return (
+    ctx === link &&
+    (await request(db.transaction('meta').objectStore('meta').get('link')))?.stamp === ctx?.stamp
+  )
+}
 export let volatile = false
 const scope = (globalThis.location?.pathname || '').replace(/(index\.html)?$/, '')
 const request = (req) =>
@@ -20,7 +45,10 @@ export async function openDB() {
     }
     db = await request(open)
     db.onversionchange = () => db.close()
-    current = await request(db.transaction('meta').objectStore('meta').get('garage'))
+    const meta = db.transaction('meta').objectStore('meta')
+    const pair = await Promise.all([request(meta.get('garage')), request(meta.get('link'))])
+    current = pair[0]
+    link = pair[1] || null
   } catch (err) {
     if (!preview)
       throw Error(
@@ -87,11 +115,12 @@ export function fileOf(f) {
   return f.slice(0, f.size, type)
 }
 let busy = false
-export async function save(next, add = new Map()) {
+export async function save(next, add = new Map(), network = null) {
   check(!busy, 'Speichern läuft bereits.')
   busy = true
   try {
-    const prev = current,
+    const expected = link,
+      prev = current,
       n = { ...next, rev: prev.rev + 1, changed: Date.now() },
       keep = refs(n),
       drop = [...refs(prev)].filter((k) => !keep.has(k))
@@ -112,13 +141,21 @@ export async function save(next, add = new Map()) {
             reason ||
               Error('Speichern fehlgeschlagen. Prüfe den freien Gerätespeicher. ' + (tx.error?.name || '')),
           )
-        const q = meta.get('garage')
+        const ck = meta.get('link'),
+          q = meta.get('garage')
         q.onsuccess = () => {
           try {
             check(
               (q.result?.rev ?? 0) === prev.rev,
               'In einem anderen Fenster wurden Daten geändert. Bitte neu laden.',
             )
+            if (network) {
+              check(
+                ck.result?.stamp === expected?.stamp && expected === link,
+                'Verbindung geändert. Bitte neu laden.',
+              )
+              meta.put(network, 'link')
+            }
             for (const k of drop) bin.delete(k)
             for (const [k, b] of payload) bin.put(b, k)
             meta.put(n, 'garage')
@@ -133,6 +170,8 @@ export async function save(next, add = new Map()) {
       for (const [k, b] of add) files.set(k, b)
     }
     current = n
+    if (network) link = network
+    else globalThis.dispatchEvent?.(new Event('garagechange'))
   } finally {
     busy = false
   }

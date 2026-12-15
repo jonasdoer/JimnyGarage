@@ -13,7 +13,7 @@ import {
   maxLog,
   clean,
 } from './model.js'
-import { get, change, put, readFile, fileOf, preview, volatile } from './database.js'
+import { link as connection, get, change, put, readFile, fileOf, preview, volatile } from './database.js'
 import {
   $,
   $$,
@@ -35,6 +35,7 @@ import {
   km,
   eur,
   fmt,
+  state,
   actions,
   pages,
   getRow,
@@ -110,6 +111,7 @@ pages.garage = () => {
  <div class="heroContent"><div class="brand"><div><i class="brandIcon"></i>Jimny Garage</div><aside>${round('go:reminders', 'Bell', 'Erinnerungen', count ? 'signal' : '')}${round('settings', 'Settings2', 'Einstellungen')}</aside></div>
  <button class="carname" data-a="vehicle"><h1>${h(title)}</h1><span>${v.series ? '<b>' + h(v.series) + '</b>' : ''}${h(info)}</span></button></div></div>
  <div class="homewrap">
+ ${connection?.url ? '<button class="driveBadge" data-a="go:sync">' + icon('RefreshCw', 15) + '<span data-sync>' + h(state.syncStatus || 'Abgleich wird geprüft …') + '</span></button>' : ''}
  ${!d.hero && !d.vehicle.vin ? '<div class="install card">' + row('profile', 'FolderDown', 'Deinen Jimny einrichten', 'Privatpaket auswählen') + '</div>' : ''}
  ${alerts.length ? '<div class="card alerts">' + alerts.slice(0, 2).map(planRow).join('') + (alerts.length > 2 ? link('go:reminders', 'Alle ' + alerts.length + ' Hinweise') : '') + '</div>' : ''}
  ${reminder(d) ? '<div class="card">' + row('go:data', 'HardDriveDownload', 'Sicherung empfohlen', 'Exportiere deine Fahrzeugdaten.') + '</div>' : ''}
@@ -258,10 +260,16 @@ pages.more = () =>
   '</div></section><section><div class="card">' +
   row('go:stats', 'ChartNoAxesCombined', 'Statistiken') +
   row('go:costs', 'Wallet', 'Kostenübersicht') +
+  row(
+    'go:sync',
+    'RefreshCw',
+    'Geräte verbinden',
+    connection?.url ? 'Google Drive · Abgleich aktiv' : 'iPhone und PC synchronisieren',
+  ) +
   row('go:data', 'Database', 'Daten und Sicherung') +
   row('settings', 'Settings2', 'Einstellungen') +
   '</div></section></div>' +
-  '<div class="footnote">Jimny Garage · Version 1.0<br><span id="offlineState">' +
+  '<div class="footnote">Jimny Garage · Version 1.1<br><span id="offlineState">' +
   h(offline) +
   '</span></div>'
 pages.data = () =>

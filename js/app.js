@@ -6,6 +6,7 @@ import { partsList } from './parts.js'
 import { docList } from './documents.js'
 import { statsSetup } from './statistics.js'
 import './backup.js'
+import { startSync } from './sync.js'
 const tabs = [
   ['garage', 'Garage', 'House'],
   ['fuel', 'Tanken', 'Fuel'],
@@ -112,6 +113,7 @@ async function start() {
   document.addEventListener('visibilitychange', recheck)
   window.addEventListener('pageshow', recheck)
   offline()
+  if (!preview) startSync()
 }
 start().catch((e) => {
   console.error(e)
