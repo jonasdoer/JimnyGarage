@@ -1,3 +1,6 @@
+import { decodeCSV, parseFuelCSV, planFuelImport } from './fuel-csv.js'
+import { tick, refresh, close, notify } from './ui.js'
+import { link as connection } from './database.js'
 import { amounts, cents, fuelStats, today, recent, uid, check, number } from './model.js'
 import { get, change, put, doc } from './database.js'
 import {
@@ -65,6 +68,7 @@ pages.fuel = () => {
     '<div class="columns"><section>' +
     scanActions() +
     btn('fuel', 'Tankvorgang eintragen', 'Plus', 'btn wide') +
+    btn('importFuel', 'CSV importieren', 'FolderDown', 'btn wide') +
     '<div class="grid">' +
     metric('Ø Verbrauch', fmt(s.avg, 2), 'l/100 km', 'Gauge') +
     metric('Gesamtkosten', fmt(s.spent, 2), '€', 'Wallet') +
@@ -255,3 +259,80 @@ function openFuel(id, file) {
   }
   if (photo) run(() => attach(photo))
 }
+
+actions.importFuel = () =>
+  pick(async (file) => {
+    check(file.size <= 8000000, 'Bitte eine CSV-Datei bis 8 MB wählen.')
+    const rows = parseFuelCSV(decodeCSV(await file.arrayBuffer()))
+    const before = get()
+    const { fresh, skipped } = planFuelImport(rows, before)
+    const full = fresh.filter((x) => x.full).length
+    const petrol = fresh.filter((x) => /^benzin$/i.test(x.kind)).length
+    const summary = (xs) =>
+      xs
+        .map(
+          ({ x, reason }) =>
+            '<p>' +
+            h(
+              [date(x.date), km(x.km), x.kind, fmt(x.l, 2) + ' l', eur(x.cost), reason]
+                .filter(Boolean)
+                .join(' · '),
+            ) +
+            '</p>',
+        )
+        .join('')
+    const body =
+      '<h2>' +
+      fresh.length +
+      ' neu · ' +
+      skipped.length +
+      ' übersprungen</h2>' +
+      (fresh.length
+        ? '<p>' +
+          full +
+          ' Volltankungen · ' +
+          (fresh.length - full) +
+          ' Teilbetankungen<br>' +
+          fmt(
+            fresh.reduce((a, x) => a + x.l, 0),
+            2,
+          ) +
+          ' l · ' +
+          eur(fresh.reduce((a, x) => a + cents(x.cost), 0) / 100) +
+          '</p>'
+        : '') +
+      (petrol && /^diesel$/i.test(before.vehicle.fuel)
+        ? tick('diesel', petrol + ' Benzin-Einträge als Diesel übernehmen')
+        : '') +
+      (fresh.length
+        ? '<details><summary>Neue Einträge prüfen</summary>' +
+          summary(fresh.map((x) => ({ x }))) +
+          '</details>'
+        : '') +
+      (skipped.length
+        ? '<details><summary>Übersprungene Einträge prüfen</summary>' + summary(skipped) + '</details>'
+        : '') +
+      '<small>Bestehende Einträge bleiben unverändert. Verbrauch und Strecken werden im Tankbuch neu berechnet.' +
+      (connection?.url ? ' Der Geräteabgleich überträgt neue Einträge verschlüsselt an Google Drive.' : '') +
+      '</small>'
+    modal(
+      'CSV-Import',
+      body,
+      fresh.length
+        ? async (v) => {
+            check(before === get(), 'Daten wurden geändert. CSV bitte erneut auswählen.')
+            const add = fresh.map((x) =>
+              v.diesel && /^benzin$/i.test(x.kind) ? { ...x, kind: 'Diesel' } : x,
+            )
+            await change((d) => {
+              d.fuel = [...add, ...d.fuel]
+            })
+            close()
+            refresh()
+            notify(add.length + ' Tankvorgänge importiert')
+            return false
+          }
+        : null,
+      'Importieren',
+    )
+  }, '.csv,text/csv,application/vnd.ms-excel,text/plain')

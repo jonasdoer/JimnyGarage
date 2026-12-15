@@ -1,6 +1,6 @@
 // Geänderte Dateien erfordern eine neue Versionskennung.
 const PREFIX='jimny:'+self.registration.scope+':'
-const CACHE=PREFIX+'6483d257f6cf7e62'
+const CACHE=PREFIX+'eff7d609c6098c6d'
 const FILES=[
   "./assets/fonts/FoxitDingbats.pfb",
   "./assets/fonts/FoxitFixed.pfb",
@@ -32,6 +32,7 @@ const FILES=[
   "./js/database.js",
   "./js/documents.js",
   "./js/drive.js",
+  "./js/fuel-csv.js",
   "./js/fuel.js",
   "./js/icons.js",
   "./js/maintenance.js",

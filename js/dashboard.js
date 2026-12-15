@@ -269,7 +269,7 @@ pages.more = () =>
   row('go:data', 'Database', 'Daten und Sicherung') +
   row('settings', 'Settings2', 'Einstellungen') +
   '</div></section></div>' +
-  '<div class="footnote">Jimny Garage · Version 1.1<br><span id="offlineState">' +
+  '<div class="footnote">Jimny Garage · Version 1.2<br><span id="offlineState">' +
   h(offline) +
   '</span></div>'
 pages.data = () =>
