@@ -1,4 +1,10 @@
-# Jimny Garage 1.2
+# Jimny Garage 1.3
+
+**Teile & Betriebsstoffe** · Unter Teile ein Produkt mit Stückpreis oder Gebindegröße und Preis erfassen. OEM- und Artikelnummer sind optional. Für Betriebsstoffe berechnet die App den Literpreis aus dem Gebinde. Beim Eintragen einer Wartung lassen sich Produkte suchen oder direkt anlegen. Ein Produktfoto wird als Anhang in der Fahrzeugakte abgelegt.
+
+**Wartungen wiederverwenden** · Service → Vorlagen → Neue Vorlage. Arbeiten aus dem Wartungsplan auswählen und Material mit Menge und Einzelpreis hinzufügen. Eine Vorlage verändert weder Kosten noch Fälligkeiten. Die Vorlage antippen, um eine Wartung zu erfassen. Über den Stift lässt sich die Vorlage ändern. Im Serviceheft gibt es auch „Als Vorlage speichern“ und „Wartung wiederholen“. Für eine Wiederholung werden die gespeicherten Materialien und Preise vorgeschlagen. Kilometerstand, Rechnung, Gesamtbetrag und Arbeitskosten werden neu erfasst. Ältere Verknüpfungen enthalten keine historischen Mengen oder Einzelpreise.
+
+**Kosten** · Jede Position wird auf Cent gerundet. Nur bekannte Beträge fließen in die Summe ein. Eine Materialpauschale ersetzt diese Summe, ein Gesamtbetrag hat Vorrang. Beim Speichern bleiben Produktangaben und Einzelpreise am Serviceeintrag erhalten. Vor Synchronisation auf allen Geräten die neue Version laden.
 
 **Tankbuch übernehmen** · Unter Tanken → CSV importieren den semikolongetrennten Export auswählen, Vorschau prüfen und bestätigen. Die Datei bleibt privat. Bei einem Diesel-Fahrzeug lassen sich als Benzin markierte Zeilen optional gemeinsam korrigieren. Gleiche Kilometerstände, bereits importierte IDs und passende Kraftstoffkosten werden übersprungen. Vorhandene Daten bleiben erhalten. Belegbilder sind in diesem CSV-Format nicht enthalten. Bei aktivierter Synchronisierung nur auf einem Gerät importieren.
 
@@ -71,7 +77,7 @@ Die ursprüngliche Wartungstabelle war nicht als überprüfbares Dokument verfü
 
 Die Module in js trennen Darstellung, Fachlogik, OCR, Dokumente, Katalog, Exporte und IndexedDB. Aktualisierungen erfolgen über eine gemeinsame Transaktion für Nutzdaten und Anlagen. Das Versionsfeld des JSON-Backups ist unabhängig von der Service-Worker-Version. Ändert sich das Datenformat in einer Folgeversion, muss die zugehörige Migration ältere Versionen lesen können.
 
-- Für die 18 reproduzierbaren Fachtests reicht Node.js 22 oder neuer. Im entpackten Projekt `node --test tests/*.test.js` aufrufen. Die Tests schreiben keine Nutzerdaten.
+- Für die reproduzierbaren Fachtests reicht Node.js 22 oder neuer. Im entpackten Projekt `node --test tests/*.test.js` aufrufen. Die Tests schreiben keine Nutzerdaten.
 - Im Entwicklungsdurchlauf der Basisversion in Chromium und Playwright-WebKit geprüft wurden Profildatei, Offline-Neustart, synthetischer deutschsprachiger Bon, Teilbetankung, Wartung, Bildanhang, Teileposition, PDF-Vorschau, Exporte, JSON-Wiederherstellung und Seitenbreiten von 320 bis 1.440 CSS-Pixeln. WebKit lief unter Linux mit mobiler Emulation. Die Tests verwendeten eine getrennte Datenbank. Die Bilder und Werte der Testbons sind nicht in der produktiven Datenbank enthalten.
 - Zusätzlich in Chromium geprüft wurden die Einzeldatei mit OCR und Neuladen, alte JSON-Formate anhand nachgebildeter Sicherungen, ein fehlender Anhang und ein Service-Worker-Wechsel ohne Verlust der Daten oder der Anlage.
 - Auf echten Geräten offen sind Kameraverhalten, HEIC, Fotos-App, Safari-Installation, Home-Bildschirm, Sicherheitsabstände, Speichergrenzen großer Backups, ICS-Import sowie ein realer Tankbeleg. GitHub Pages wurde nicht aktiviert. Eine Browser-Vorschau im Chat kann Skripte und Downloads sperren.

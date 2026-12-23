@@ -202,6 +202,7 @@ export const seed = () => ({
   manualKm: null,
   fuel: [],
   service: [],
+  templates: [],
   parts: [],
   records: [],
   costs: [],
@@ -354,6 +355,34 @@ export function due(d, now = today()) {
     })
     .sort((a, b) => a.priority - b.priority)
 }
+export const unitPrice = (part) => part.price == null ? null :
+  Number((part.price / (part.unit === 'l' ? part.pack || 1 : 1)).toFixed(4))
+export const productName = (part) =>
+  [part.name, part.maker, part.product, part.grade].filter(Boolean).join(' · ')
+// Freeze the product description and price at the time of service.
+export function fromPart(p, suggested = true) {
+  return {
+    part: p.id, name: productName(p), num: [p.num, p.article].filter(Boolean).join(' / '),
+    unit: p.unit || 'Stk.', qty: suggested && p.unit !== 'l' ? 1 : null,
+    price: suggested ? unitPrice(p) : null,
+  }
+}
+export function linesFor(x, d) {
+  if (x.lines) return x.lines.map((l) => ({ ...l }))
+  // Old links do not prove a quantity or a price.
+  return (x.parts || []).flatMap((id) => {
+    const p = d.parts.find((part) => part.id === id)
+    return p ? [fromPart(p, false)] : []
+  })
+}
+
+// Alte Serviceeinträge vor Umbenennen oder Entfernen eines verknüpften Teils sichern.
+export function preservePartHistory(data, id) {
+  for (const service of data.service) {
+    if (!service.lines && service.parts.includes(id)) service.lines = linesFor(service, data)
+  }
+}
+
 export const serviceCost = (x) =>
   x.cost ??
   (x.material != null || x.labour != null ? total([{ cost: x.material }, { cost: x.labour }]) : null)

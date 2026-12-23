@@ -57,6 +57,7 @@ export async function openDB() {
     volatile = true
     db = null
   }
+  if (current) current.templates ??= []
   if (!current) {
     current = seed()
     if (preview) {

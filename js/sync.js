@@ -185,6 +185,7 @@ const groupNames = {
   fuel: 'Tankbuch',
   service: 'Serviceheft',
   parts: 'Teile',
+  templates: 'Wartungsvorlagen',
   docs: 'Dokumente',
   drawings: 'Zeichnung',
   costs: 'Kosten',

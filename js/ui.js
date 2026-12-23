@@ -1,4 +1,4 @@
-import { number, check, today, uid, okDate } from './model.js'
+import { number, check, today, uid, okDate, preservePartHistory } from './model.js'
 import { change, get, put } from './database.js'
 import { icons } from './icons.js'
 export const $ = (s, node = document) => node.querySelector(s)
@@ -104,12 +104,27 @@ export function go(p) {
 export function refresh(top = false) {
   state.render(top)
 }
+// Restore the original form nodes, including unsaved edits and selected files.
+let parentSheet
+export function suspendSheet() {
+  const dlg = $('#sheet')
+  document.body.append($('#toast'))
+  parentSheet = { nodes: [...dlg.childNodes], top: dlg.scrollTop }
+  dlg.replaceChildren()
+}
 export function close() {
   if ($('#inspector')) {
     actions.backToForm()
     return
   }
   const dlg = $('#sheet')
+  if (parentSheet) {
+    document.body.append($('#toast'))
+    dlg.replaceChildren(...parentSheet.nodes)
+    dlg.scrollTop = parentSheet.top
+    parentSheet = null
+    return
+  }
   if (dlg.open) dlg.close()
   document.body.append($('#toast'))
   dlg.innerHTML = ''
@@ -184,9 +199,10 @@ actions.remove = async (g, id) => {
   )
     return
   await change((d) => {
+    if (g === 'parts') preservePartHistory(d, id)
     d[g] = d[g].filter((x) => x.id !== id)
     for (const x of d.docs) if (x.owner === id) x.owner = ''
-    for (const x of d.service)
+    for (const x of [...d.service, ...(d.templates || [])])
       for (const key of ['jobs', 'parts']) if (x[key]) x[key] = x[key].filter((k) => k !== id)
     if (g === 'drawings') for (const x of d.parts) if (x.drawing === id) x.drawing = ''
   })

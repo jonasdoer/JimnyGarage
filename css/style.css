@@ -1449,3 +1449,22 @@ details[open] summary:before {
 .driveNote,.driveDiff {color:var(--dim);font-size:15px;overflow-wrap:anywhere;line-height:1.55}
 .driveDiff {padding:12px;background:var(--soft);border-radius:12px;white-space:pre-wrap;color:var(--ink)}
 .field textarea.scriptText {height:42vh;font:13px/1.5 monospace}
+
+/* Materialauswahl und Wartungsvorlagen */
+#partsRows .row, #serviceRows .row, .material .grow, .options .row { min-width: 0; }
+.segment:has([data-a="partTab:fluid"]) { flex-wrap: wrap; }
+.segment [data-a^="partTab:"] { flex: 1 1 auto; padding-inline: 8px; }
+.materials .material { padding: 12px; margin-bottom: 10px; }
+.materials .partline { gap: 8px; padding: 0; }
+.material .amount, .materials .subtotal, .gross { color: var(--green); white-space: nowrap; }
+.materials .options { max-height: 36vh; overflow-y: auto; overscroll-behavior: contain; }
+.materials .options .row { padding-inline: 0; }
+.materials .picker summary { color: var(--green); }
+.materials .bar { margin-bottom: 4px; }
+.materials .options .empty { padding: 14px; }
+.materials .options .empty svg { display: none; }
+@media (max-width: 480px) {
+  .segment [data-a^="partTab:"] { flex-basis: 30%; }
+  .segment [data-a="partTab:fluid"] { flex-basis: 40%; }
+  .materials .options .tile { display:none; }
+}

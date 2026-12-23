@@ -137,6 +137,7 @@ actions.document = (id) => {
     x = getRow('docs', id) || { id: uid(), date: today(), category: folder || 'Notizen' }
   const owners = [
     ['', 'Ohne Zuordnung'],
+    ...d.parts.map((x) => [x.id, 'Teil · ' + x.name]),
     ...d.service.map((x) => [x.id, date(x.date) + ' · ' + x.name]),
     ...d.fuel.map((x) => [x.id, date(x.date) + ' · Tanken ' + x.km + ' km']),
     ...d.costs.map((x) => [x.id, date(x.date) + ' · ' + x.name]),
@@ -293,7 +294,7 @@ export async function showBlob(b) {
 actions.viewdoc = async (id) => {
   const x = getRow('docs', id),
     b = x.file ? await readFile(x.file) : null,
-    owner = getRow('service', x.owner) || getRow('fuel', x.owner) || getRow('costs', x.owner)
+    owner = getRow('service', x.owner) || getRow('fuel', x.owner) || getRow('costs', x.owner) || getRow('parts', x.owner)
   modal(
     x.name,
     '<div class="bar">' +
@@ -309,7 +310,7 @@ actions.viewdoc = async (id) => {
       (b ? zoomPanel() : '') +
       (owner
         ? row(
-            (owner.l ? 'fuel:' : getRow('costs', owner.id) ? 'costs:' : 'service:') + owner.id,
+            (getRow('parts', owner.id) ? 'part:' : owner.l ? 'fuel:' : getRow('costs', owner.id) ? 'costs:' : 'service:') + owner.id,
             'Link',
             owner.name || 'Tankvorgang',
             date(owner.date),

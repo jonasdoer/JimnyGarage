@@ -1,3 +1,4 @@
+import { linesFor, lineText } from './materials.js'
 import {
   seed,
   uid,
@@ -53,10 +54,12 @@ export function validation(d, files) {
   check(d.manualKm == null || whole(d.manualKm))
   for (const [k, v] of Object.entries(d.vehicle))
     check(k === 'capacity' ? v == null || money(v) : typeof v === 'string')
+  d.templates ??= []
   const ids = new Set()
   for (const group of [
     'fuel',
     'service',
+    'templates',
     'parts',
     'events',
     'drawings',
@@ -70,7 +73,7 @@ export function validation(d, files) {
       check(x && validId(x.id) && !ids.has(x.id), 'Fehlerhafte oder doppelte Eintrags-ID.')
       ids.add(x.id)
       if (!['fuel', 'records'].includes(group)) check(typeof x.name === 'string' && x.name.trim())
-      if (!['plans', 'drawings', 'parts'].includes(group) || x.date) check(okDate(x.date))
+      if (!['plans', 'drawings', 'parts', 'templates'].includes(group) || x.date) check(okDate(x.date))
       if (['service', 'fuel', 'records'].includes(group) || x.km != null) check(whole(x.km))
       for (const k of ['material', 'hours', 'price', 'cost', 'labour', 'discount', 'l'])
         if (x[k] != null) check(money(x[k]))
@@ -78,11 +81,24 @@ export function validation(d, files) {
       if (x.dueDate) check(okDate(x.dueDate))
       if (x.everyMonths) check(x.everyMonths <= 1200)
       if (group === 'fuel') check(x.l > 0 && x.price > 0 && x.cost > 0 && typeof x.full === 'boolean')
-      if (group === 'service')
-        check(
-          Array.isArray(x.jobs) && Array.isArray(x.parts) && x.jobs.every(validId) && x.parts.every(validId),
-        )
-      if (group === 'parts') check(typeof x.num === 'string' && x.num)
+      if (group === 'service' || group === 'templates') {
+        check(Array.isArray(x.jobs) && Array.isArray(x.parts) && x.jobs.every(validId) && x.parts.every(validId))
+        if (x.lines !== undefined) {
+          check(Array.isArray(x.lines))
+          for (const l of x.lines) {
+            check(l && validId(l.part) && typeof l.name === 'string' && l.name.trim() &&
+              typeof l.num === 'string' && ['Stk.', 'l'].includes(l.unit))
+            check(l.qty === null ? l.price === null :
+              (l.unit === 'l' ? money(l.qty) : whole(l.qty)) && l.qty > 0)
+            check(l.price === null || (money(l.price) && money(l.price * l.qty)))
+          }
+        }
+      }
+      if (group === 'parts') {
+        check(typeof x.num === 'string')
+        check(x.unit == null || ['Stk.', 'l'].includes(x.unit))
+        if (x.unit === 'l') check(money(x.pack) && x.pack > 0 && (x.price == null || money(x.price / x.pack)))
+      }
       if (group === 'drawings') {
         check(Array.isArray(x.files) && x.files.length && x.files.every(validId))
         if (x.pins)
@@ -95,11 +111,11 @@ export function validation(d, files) {
           )
       }
       if (group === 'costs') check(money(x.cost))
-      if (['costs', 'service'].includes(group)) check(expenses.includes(x.category))
+      if (['costs', 'service', 'templates'].includes(group)) check(expenses.includes(x.category))
       if (group === 'docs')
         check(typeof x.category === 'string' && x.category && !(x.category in Object.prototype))
       for (const [k, v] of Object.entries(x))
-        if (!['jobs', 'parts', 'pins', 'files'].includes(k))
+        if (!['jobs', 'parts', 'pins', 'files'].includes(k) && !(k === 'lines' && ['service','templates'].includes(group)))
           check(v === null || ['number', 'boolean', 'string'].includes(typeof v))
     }
   }
@@ -363,6 +379,11 @@ const tables = (d) => ({
       'Name',
       'Baugruppe',
       'Hersteller',
+      'Produktlinie',
+      'Artikelnummer',
+      'Viskosität / Sorte',
+      'Einheit',
+      'Gebinde (l)',
       'Alternativen',
       'Position',
       'Preis',
@@ -376,6 +397,11 @@ const tables = (d) => ({
       x.name,
       x.category,
       x.maker,
+      x.product,
+      x.article,
+      x.grade,
+      x.unit || 'Stk.',
+      x.pack,
       x.alt,
       x.position,
       x.price,
@@ -384,6 +410,10 @@ const tables = (d) => ({
       x.km,
       x.note,
     ]),
+  ],
+  Vorlagen: [
+    ['Arbeit', 'Kategorie', 'Material', 'Durchführung', 'Werkstatt'],
+    ...(d.templates || []).map(x => [x.name, x.category, used(x, d), x.work, x.shop]),
   ],
   Wartungsplan: [
     ['Bezeichnung', 'Kategorie', 'Intervall km', 'Intervall Monate', 'Vorgabe Datum', 'Vorgabe km', 'Quelle'],
@@ -395,7 +425,7 @@ const tables = (d) => ({
   ],
 })
 const used = (x, d) =>
-  [x.used, ...d.parts.filter((t) => x.parts.includes(t.id)).map((t) => t.name + ' (' + t.num + ')')]
+  [x.used, ...linesFor(x, d).map(lineText)]
     .filter(Boolean)
     .join(', ')
 const xml = (s) =>

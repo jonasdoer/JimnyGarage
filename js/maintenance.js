@@ -49,6 +49,8 @@ import {
   tag,
   go,
 } from './ui.js'
+import { fromPart, linesFor, materialEditor, materialPanel, lineText } from './materials.js'
+import { values, run } from './ui.js'
 import { attached } from './documents.js'
 let tab = 'plan',
   q = '',
@@ -95,22 +97,25 @@ pages.service = () =>
     [
       ['plan', 'Wartungsplan'],
       ['history', 'Serviceheft'],
+      ['templates', 'Vorlagen'],
     ],
     tab,
     'serviceTab',
   ) +
   '<div class="bar">' +
-  btn('service', 'Wartung eintragen', 'Plus', 'btn primary grow') +
+  (tab === 'templates'
+    ? btn('template', 'Neue Vorlage', 'Plus', 'btn primary grow')
+    : btn('service', 'Wartung eintragen', 'Plus', 'btn primary grow')) +
   (tab === 'plan'
     ? round('plan', 'ListPlus', 'Neue Wartungsposition')
-    : round('pdf', 'FileDown', 'PDF-Serviceheft')) +
+    : tab === 'history' ? round('pdf', 'FileDown', 'PDF-Serviceheft') : '') +
   '</div>' +
   search(q, 'Arbeit oder Ersatzteil suchen') +
   choose(
     'cat',
     [
       ['', 'Alle Kategorien'],
-      ...new Set((tab === 'plan' ? get().plans : get().service).map((x) => x.category)),
+      ...new Set((tab === 'plan' ? get().plans : tab === 'templates' ? get().templates : get().service).map((x) => x.category)),
     ],
     category,
   ) +
@@ -118,7 +123,7 @@ pages.service = () =>
 export function serviceList() {
   function draw() {
     const d = get(),
-      items = tab === 'plan' ? due(d) : d.service.slice().sort(recent)
+      items = tab === 'plan' ? due(d) : tab === 'templates' ? d.templates : d.service.slice().sort(recent)
     const rows = items.filter(
       (x) =>
         (!category || category === x.category) &&
@@ -127,6 +132,7 @@ export function serviceList() {
           x.name,
           x.note,
           x.used,
+          ...(x.lines || []).map(lineText),
           x.last?.name,
           ...(x.parts || []).flatMap((id) => {
             const y = getRow('parts', id)
@@ -134,6 +140,18 @@ export function serviceList() {
           }),
         ),
     )
+    if (tab === 'templates') {
+      $('#serviceRows').innerHTML = heading('Wartungsvorlagen') +
+        (rows.length ? '<div class="card">' + rows.map(x =>
+          '<div class="partline">' +
+          row('startTemplate:' + x.id, 'Wrench', x.name,
+            [...(x.lines || []).map(l => l.name), x.used].filter(Boolean).join(' · ') || x.category) +
+          round('template:' + x.id, 'Pencil', 'Vorlage bearbeiten · ' + x.name) +
+          '</div>').join('') + '</div><p>Tippe auf eine Vorlage, um die Wartung einzutragen.</p>' :
+          empty('Layers', d.templates.length ? 'Keine passenden Vorlagen' : 'Deine erste Vorlage',
+            'Speichere wiederkehrende Arbeiten mit ihren Materialien, zum Beispiel einen Ölwechsel.'))
+      return
+    }
     $('#serviceRows').innerHTML =
       (tab === 'plan'
         ? '<p>Normale Fahrbedingungen · ' +
@@ -209,51 +227,64 @@ actions.plan = (id) => {
   )
 }
 const serviceCats = ['Wartung', 'Reparaturen', 'Umbauten', 'TÜV', 'Reifen', 'Ersatzteile', 'Zubehör']
-actions.service = (id, job, part) => {
-  const d = get(),
-    p = getRow('plans', job),
-    x = getRow('service', id) || {
-      id: uid(),
-      date: today(),
-      category: job === 'm19' ? 'TÜV' : 'Wartung',
-      jobs: job ? [job] : [],
-      parts: part ? [part] : [],
-      name: p?.name || '',
-    }
+actions.template = (id) => editService({ id, template: true })
+actions.service = (id, job, part) => editService({ id, job, part })
+actions.startTemplate = (id) => editService({ source: getRow('templates', id) })
+actions.repeat = (id) => editService({ source: getRow('service', id) })
 
+function editService({ id, job, part, template = false, source }) {
+  const d = get(), p = getRow('plans', job), product = getRow('parts', part)
+  const x = (id && getRow(template ? 'templates' : 'service', id)) || {
+    id: uid(), date: today(), category: source?.category || (job === 'm19' ? 'TÜV' : 'Wartung'),
+    jobs: source?.jobs || (job ? [job] : []),
+    name: source?.name || p?.name || '',
+    used: source?.used || '', work: source?.work, shop: source?.shop,
+    lines: source ? linesFor(source, d) : product ? [fromPart(product)] : [],
+  }
   const f = modal(
-    id ? 'Serviceeintrag' : 'Service eintragen',
+    template ? (id ? 'Vorlage bearbeiten' : 'Neue Wartungsvorlage') :
+      id ? 'Serviceeintrag' : source?.date ? 'Wartung wiederholen' : 'Service eintragen',
+    (template ? '<p>Erst die durchgeführte Wartung zählt für Kosten und Fälligkeiten.</p>' :
+      id ? btn('repeat:' + id, 'Wartung wiederholen', 'RefreshCw', 'btn wide') :
+      source ? '<p>Material und Preise übernommen. Bitte vor dem Speichern prüfen.</p>' : '') +
     field('name', 'Arbeit', x.name, 'text', 'required list="jobs" placeholder="z. B. Motorölwechsel"') +
       '<datalist id="jobs">' +
       d.plans.map((y) => '<option value="' + h(y.name) + '">').join('') +
       '</datalist>' +
-      pair(
+      (template ? '' : pair(
         field('date', 'Datum', x.date, 'date', 'required'),
         field('km', 'Kilometerstand', x.km, 'n0', 'required'),
-      ) +
+      )) +
       field('category', 'Kategorie', x.category, serviceCats) +
-      '<details id="jobsBox"><summary>Wartungsplan aktualisieren <span id="jobCount"></span></summary>' +
+      '<details id="jobsBox"><summary>' + (template ? 'Arbeiten im Wartungsplan' : 'Wartungsplan aktualisieren') +
+      ' <span id="jobCount"></span></summary>' +
       d.plans.map((y) => tick('jobs', y.name, x.jobs.includes(y.id), y.id)).join('') +
       '</details>' +
       '<div id="intervals"></div>' +
+      materialPanel() +
+      field('used', 'Weitere Teile / Materialien', x.used) +
+      (template ? '' : '<button type="button" class="btn wide saveTemplate">' +
+        icon('Layers') + 'Als Vorlage speichern</button>') +
       field('work', 'Durchführung', x.work, ['Nicht angegeben', 'Eigenleistung', 'Werkstatt']) +
       field('shop', 'Werkstatt oder Person', x.shop) +
-      pair(field('hours', 'Stunden', x.hours, 'n2'), field('labour', 'Arbeit (€)', x.labour, 'n2')) +
-      pair(field('material', 'Material (€)', x.material, 'n2'), field('cost', 'Gesamt (€)', x.cost, 'n2')) +
-      '<small>Ein Gesamtbetrag hat Vorrang. Sonst werden Arbeit und Material addiert. Unbekannte Beträge leer lassen.</small>' +
-      (d.parts.length
-        ? '<details><summary>Teile aus der Merkliste</summary>' +
-          d.parts.map((y) => tick('parts', y.name + ' · ' + y.num, x.parts.includes(y.id), y.id)).join('') +
-          '</details>'
-        : '') +
-      field('used', 'Weitere Teile / Materialien', x.used) +
-      field('note', 'Notizen', x.note, 'area') +
-      attached(x.id) +
-      uploads('bills', 'Rechnungen und Belege') +
-      pair(uploads('before', 'Vorher'), uploads('after', 'Nachher')) +
-      uploads('photos', 'Weitere Fotos'),
+      (template ? '' :
+        pair(field('hours', 'Stunden', x.hours, 'n2'), field('labour', 'Arbeit (€)', x.labour, 'n2')) +
+        pair(field('material', 'Material pauschal (€)', x.autoMaterial ? null : x.material, 'n2'),
+          field('cost', 'Gesamtbetrag (€)', x.cost, 'n2')) +
+        '<small>Eine Materialpauschale ersetzt die Materialsumme. Ein Gesamtbetrag ersetzt Arbeit und Material.</small>' +
+        '<div class="bar"><b>Gesamtkosten</b><strong class="gross"></strong></div>' +
+        field('note', 'Notizen', x.note, 'area') +
+        attached(x.id) +
+        uploads('bills', 'Rechnungen und Belege') +
+        pair(uploads('before', 'Vorher'), uploads('after', 'Nachher')) +
+        uploads('photos', 'Weitere Fotos')),
     async (v, form) => {
-      const y = { ...x, ...v, jobs: selected(), parts: new FormData(form).getAll('parts') }
+      if (template) return saveTemplate(v, x.id)
+      check(v.km != null, 'Bitte den Kilometerstand eingeben.')
+      const { lines, parts, sum } = readMaterials()
+      const y = { ...x, ...v, jobs: selected(), lines, parts,
+        autoMaterial: v.material == null, material: v.material ?? sum,
+      }
       if (!dupe(d.service, y, (z) => z.date === y.date && z.km === y.km && z.name === y.name)) return false
       if (serviceCost(y) > 0 && !dupe(d.costs, y, (z) => z.date === y.date && z.cost === serviceCost(y)))
         return false
@@ -295,14 +326,35 @@ actions.service = (id, job, part) => {
           for (const file of form.elements.namedItem(key).files) doc(data, files, file, folder, y.id, y.date)
       }, files)
     },
-    'Speichern',
-    delKey('service', id),
+    template ? 'Vorlage speichern' : 'Speichern',
+    delKey(template ? 'templates' : 'service', id),
   )
+  const readMaterials = materialEditor(f, linesFor(x, d), !!id && !template)
   const selected = () => [...f.querySelectorAll('input[name=jobs]:checked')].map((e) => e.value)
+  async function saveTemplate(v, key) {
+    check(v.name, 'Bitte zuerst eine Arbeit angeben.')
+    const { lines, parts } = readMaterials()
+    const item = { id: key, name: v.name, category: v.category,
+      jobs: selected(), work: v.work, shop: v.shop, used: v.used, lines, parts }
+    if (!dupe(get().templates, item, t => t.name.toLowerCase() === item.name.toLowerCase())) return false
+    await change(data => put(data, 'templates', item))
+  }
+  if (!template) {
+    const saveButton = $('.saveTemplate', f)
+    saveButton.onclick = () => run(async () => {
+      saveButton.disabled = true
+      try {
+        if (await saveTemplate(values(f), uid()) === false) return
+        refresh()
+        notify('Vorlage gespeichert. Serviceeintrag bleibt offen.')
+      } finally { saveButton.disabled = false }
+    })
+  }
   function show() {
     const ids = selected(),
       plan = getRow('plans', ids[0])
     $('#jobCount').textContent = ids.length ? ' · ' + ids.length : ''
+    if (template) return
     $('#intervals').innerHTML =
       ids.length <= 1
         ? '<details><summary>Intervall' +

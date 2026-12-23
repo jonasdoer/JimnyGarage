@@ -43,9 +43,9 @@ export function reconcile(base, local, remote, answers = new Map()) {
   const result = {}
   check(local.version === 3 && remote.version === 3, 'App auf beiden Geräten aktualisieren.')
   for (const group of new Set([...Object.keys(remote), ...Object.keys(local), ...Object.keys(base)])) {
-    const b = base[group],
-      l = local[group],
-      r = remote[group]
+    // Backups and sync bases before 1.3 have no templates collection.
+    const rowsFor = (data) => group === 'templates' ? data.templates ?? [] : data[group]
+    const b = rowsFor(base), l = rowsFor(local), r = rowsFor(remote)
     if (Array.isArray(b)) {
       const [before, here, there] = [b, l, r].map((rows) => new Map(rows.map((row) => [row.id, row])))
       result[group] = [...new Set([...there.keys(), ...here.keys()])]

@@ -1,5 +1,8 @@
-import { cats, uid, today, matches, clean, check } from './model.js'
-import { get, change, put, fileOf, readFile } from './database.js'
+import { productName, units, unitPrice, lineText } from './materials.js'
+import { attached } from './documents.js'
+import { suspendSheet } from './ui.js'
+import { cats, uid, today, matches, clean, check, recent, number, preservePartHistory } from './model.js'
+import { get, change, put, doc, fileOf, readFile } from './database.js'
 import {
   $,
   $$,
@@ -53,15 +56,16 @@ actions.findPart = () => {
 }
 pages.parts = () =>
   header(
-    'Ersatzteile',
+    'Teilebibliothek',
     get().drawings.length + ' Zeichnungen',
     round('catalog', 'ExternalLink', 'PartSouq') + round('part', 'Plus', 'Teil hinzufügen', 'accent'),
   ) +
-  search(q, 'OEM-Nummer oder Bezeichnung') +
+  search(q, 'Produkt, Hersteller oder Nummer') +
   choose('cat', [['', 'Alle Baugruppen'], ...cats], category) +
   segment(
     [
       ['all', 'Alle'],
+      ['fluid', 'Betriebsstoffe'],
       ['fav', 'Favoriten'],
       ['shop', 'Einkauf'],
       ['plans', 'Pläne'],
@@ -75,9 +79,9 @@ export function partsList() {
     const d = get(),
       items = d.parts.filter(
         (x) =>
-          (tab === 'all' || x[tab]) &&
+          (tab === 'all' || (tab === 'fluid' ? x.unit === 'l' : x[tab])) &&
           (!category || x.category === category) &&
-          matches(q, x.name, x.num, x.alt, x.category, x.note, x.maker),
+          matches(q, productName(x), x.article, x.num, x.alt, x.category, x.note, x.maker),
       )
     const plans = d.drawings.filter(
       (x) =>
@@ -87,7 +91,7 @@ export function partsList() {
     $('#partsRows').innerHTML =
       (tab !== 'plans'
         ? heading(
-            tab === 'all' ? 'Meine Teile' : tab === 'fav' ? 'Favoriten' : 'Einkaufsliste',
+            ({all:'Meine Teile', fluid:'Betriebsstoffe', fav:'Favoriten', shop:'Einkaufsliste'})[tab],
             link('part', 'Hinzufügen'),
           ) +
           '<div class="card">' +
@@ -97,12 +101,13 @@ export function partsList() {
                 '<div class="partline">' +
                 row(
                   'part:' + x.id,
-                  x.fav ? 'Star' : x.shop ? 'ShoppingCart' : 'Component',
+                  x.fav ? 'Star' : x.unit === 'l' ? 'Droplet' : x.shop ? 'ShoppingCart' : 'Component',
                   x.name,
-                  x.num + (x.unchecked ? ' · Zuordnung prüfen' : ''),
-                  x.price != null ? eur(x.price) : '',
+                  [x.maker, x.product, x.grade, x.num, x.article, x.unchecked ? 'Zuordnung prüfen' : '']
+                    .filter(Boolean).join(' · '),
+                  x.price != null ? eur(unitPrice(x)) + (x.unit === 'l' ? '/l' : '') : '',
                 ) +
-                round('copy:' + x.id, 'Copy', 'OEM kopieren') +
+                (x.num || x.article ? round('copy:' + x.id, 'Copy', 'Nummer kopieren') : '') +
                 '</div>',
             )
             .join('') || empty('PackageSearch', 'Keine Teile gefunden')) +
@@ -169,13 +174,13 @@ actions.catalog = () => {
 actions.copy = async (id) => {
   const x = getRow('parts', id)
   try {
-    await navigator.clipboard.writeText(x.num)
+    await navigator.clipboard.writeText(x.num || x.article)
     notify('Teilenummer kopiert')
   } catch {
-    prompt('Zum Kopieren markieren', x.num)
+    prompt('Zum Kopieren markieren', x.num || x.article)
   }
 }
-actions.part = (id, drawing, index) => {
+actions.part = (id, drawing, index, added, suggestedName) => {
   const y = getRow('drawings', drawing),
     pin = y?.pins?.[index]
   const d = get(),
@@ -185,45 +190,87 @@ actions.part = (id, drawing, index) => {
       drawing,
       position: pin?.pos,
       num: pin?.num,
-      name: pin?.name,
-      unchecked: true,
+      name: pin?.name || suggestedName,
+      unit: tab === 'fluid' && !drawing && !added ? 'l' : 'Stk.',
+      unchecked: !!drawing,
     }
-  modal(
-    id ? 'Ersatzteil' : 'Neues Ersatzteil',
-    (id
-      ? '<div class="bar">' +
-        btn('copy:' + id, 'Kopieren', 'Copy') +
-        btn('service:::' + id, 'Einbau', 'Wrench') +
-        '</div>'
-      : '') +
-      field('num', 'OEM-Nummer', x.num, 'text', 'required') +
-      field('name', 'Bezeichnung', x.name, 'text', 'required') +
-      field('category', 'Baugruppe', x.category, cats) +
-      tick('unchecked', 'Fahrzeugzuordnung noch prüfen', x.unchecked) +
-      pair(tick('fav', 'Favorit', x.fav), tick('shop', 'Einkaufsliste', x.shop)) +
-      field('drawing', 'Explosionszeichnung', x.drawing, [
-        ['', 'Keine'],
-        ...d.drawings.map((y) => [y.id, y.name]),
-      ]) +
-      (x.drawing ? link('drawing:' + x.drawing, 'Zeichnung ansehen') : '') +
-      pair(field('position', 'Position', x.position), field('maker', 'Hersteller', x.maker)) +
-      field('alt', 'Alternative Nummern', x.alt) +
-      field('source', 'Bezugsquelle', x.source) +
-      field('price', 'Preis (€)', x.price, 'n2') +
-      '<small>Preis zur Orientierung. Kosten nur einmal im Serviceheft oder in der Kostenübersicht eintragen.</small>' +
-      pair(field('date', 'Einbaudatum', x.date, 'date'), field('km', 'Einbau bei km', x.km, 'n0')) +
-      field('note', 'Notiz', x.note, 'area') +
-      d.service
-        .filter((z) => z.parts.includes(x.id))
-        .map((z) => row('service:' + z.id, 'Wrench', z.name, date(z.date)))
-        .join(''),
-    async (v) => {
-      if (!dupe(d.parts, x, (y) => clean(v.num) === clean(y.num))) return false
-      await change((data) => put(data, 'parts', { ...x, ...v }))
+  const history = d.service.filter(z => z.parts.includes(x.id) || z.lines?.some(l => l.part === x.id))
+    .sort(recent)
+  if (added) suspendSheet() // Der Serviceentwurf wird beim Schließen wiederhergestellt.
+  const form = modal(
+    id ? 'Produkt bearbeiten' : 'Neues Produkt',
+    (id ? '<div class="bar">' +
+      (x.num || x.article ? btn('copy:' + id, 'Kopieren', 'Copy') : '') +
+      btn('service:::' + id, 'Verwenden', 'Wrench', 'btn primary grow') + '</div>' : '') +
+    field('name', 'Bezeichnung', x.name, 'text', 'required placeholder="z. B. Motoröl oder Ölfilter"') +
+    pair(field('unit', 'Einheit', x.unit, units), field('category', 'Baugruppe', x.category, cats)) +
+    pair(field('maker', 'Hersteller', x.maker), field('product', 'Produktlinie', x.product)) +
+    '<div class="fluidFields">' +
+    pair(field('grade', 'Viskosität / Sorte', x.grade, 'text', 'placeholder="z. B. 5W-40"'),
+      field('pack', 'Gebinde (l)', x.pack ?? 1, 'n3', 'required')) + '</div>' +
+    field('price', 'Stückpreis (€)', x.price, 'n2') + '<small class="unitPrice"></small>' +
+    pair(field('article', 'Artikelnummer', x.article), field('num', 'OEM-Nummer', x.num)) +
+    field('source', 'Bezugsquelle', x.source) +
+    pair(tick('fav', 'Favorit', x.fav), tick('shop', 'Einkaufsliste', x.shop)) +
+    (id ? heading('Verwendung', tag(history.length)) +
+      (history.map(z => {
+        const line = z.lines?.find(l => l.part === x.id)
+        return row('service:' + z.id, 'Wrench', z.name,
+          [date(z.date), km(z.km), line && lineText(line)].filter(Boolean).join(' · '))
+      }).join('') || '<small>Noch kein Serviceeintrag.</small>') : '') +
+    '<details' + (drawing ? ' open' : '') + '><summary>Zuordnung und Einbau</summary>' +
+    tick('unchecked', 'Fahrzeugzuordnung noch prüfen', x.unchecked) +
+    field('drawing', 'Explosionszeichnung', x.drawing, [
+      ['', 'Keine'], ...d.drawings.map(y => [y.id, y.name]),
+    ]) +
+    (x.drawing ? link('drawing:' + x.drawing, 'Zeichnung ansehen') : '') +
+    field('position', 'Position', x.position) +
+    field('alt', 'Alternative Nummern', x.alt) +
+    pair(field('date', 'Einbaudatum', x.date, 'date'), field('km', 'Einbau bei km', x.km, 'n0')) +
+    '</details>' + field('note', 'Notiz', x.note, 'area') + attached(x.id) +
+    uploads('photo', 'Produktfoto hinzufügen', false, 'image/*'),
+    async (v, f) => {
+      if (!dupe(d.parts, x, y => (clean(v.num) && clean(v.num) === clean(y.num)) ||
+        (clean(v.article) && clean(v.article) === clean(y.article) && clean(v.maker) === clean(y.maker)) ||
+        (!v.num && !v.article && clean(productName(v)) === clean(productName(y))))) return false
+      if (v.unit === 'l') {
+        check(v.pack > 0, 'Bitte Gebindegröße in Litern eingeben.')
+        check(unitPrice(v) < 1e9, 'Bitte Gebindegröße und Preis prüfen.')
+      } else {
+        v.pack = null
+        v.grade = ''
+      }
+      const product = { ...x, ...v }, files = new Map(), photo = f.elements.photo.files[0]
+      await change((data) => {
+        if (id) preservePartHistory(data, id)
+        put(data, 'parts', product)
+        if (photo) {
+          const image = doc(data, files, photo, 'Fotos', x.id, today(), 'Produktfoto · ' + v.name)
+          check(image.type.startsWith('image/'), 'Bitte ein Bild auswählen.')
+        }
+      }, files)
+      added?.(product)
     },
-    'Speichern',
+    added ? 'Speichern und hinzufügen' : 'Speichern',
     delKey('parts', id),
   )
+  function updatePrice() {
+    const {unit, pack, price} = form.elements
+    const liquid = unit.value === 'l'
+    $('.fluidFields', form).hidden = !liquid
+    pack.disabled = !liquid
+    $('span', price.closest('label')).textContent = liquid ? 'Gebindepreis (€)' : 'Stückpreis (€)'
+    const hint = $('.unitPrice', form)
+    hint.textContent = ''
+    if (liquid && price.value) {
+      try {
+        const size = number(pack.value, 3)
+        if (size) hint.textContent = eur(number(price.value) / size) + ' pro Liter'
+      } catch { /* Eingabe noch nicht vollständig */ }
+    }
+  }
+  form.oninput = updatePrice
+  updatePrice()
 }
 actions.newDrawing = () =>
   modal(
