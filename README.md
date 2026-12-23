@@ -1,4 +1,18 @@
-# Jimny Garage 1.3
+# Jimny Garage 1.4
+
+**Werkstatt** · Auf der Startseite oder unter Mehr öffnen. Im Fehlerprotokoll Symptome, Messwerte, Fehlercodes und Anhänge erfassen. Unter Planung einen Fehler auswählen und Produkte, Werkzeug, Priorität und Termin ergänzen. Das Häkchen für die Einkaufsliste markiert die Produkte beim Speichern. „Nach dem Speichern ins Serviceheft übernehmen“ öffnet einen Entwurf. Erst das Speichern des Serviceeintrags verbucht tatsächliche Kosten und schließt die verknüpften Vorgänge ab. Fotos, PDF und Videos (MP4, MOV, WebM) bleiben in der Fahrzeugakte. Ob ein Video abspielbar ist, hängt vom Gerät und Codec ab.
+
+**Handbuch und Betriebsstoffe** · Eigene Anleitungen, Herstellerangaben mit Quelle, Weblinks, vorhandene Dokumente, Zeichnungen und Teile zuordnen. Das Handbuch zeigt auch vorhandene Werkstattunterlagen. Technische Werte werden selbst gepflegt. Unter Betriebsstoffe zeigt die App letzte Wechsel und Fälligkeiten aus dem Wartungsplan. Bei mehreren Flüssigkeiten im selben Service den Einsatzbereich pro Produkt wählen.
+
+**Zustand & Rost** · Fahrzeugstelle aussuchen oder bei einem neuen Eintrag selbst benennen. Zwei Aufnahmen derselben Stelle können unabhängig nach Datum ausgewählt und zum Vergrößern geöffnet werden.
+
+**Garage durchsuchen** · Die lokale Suche findet unter anderem Produkte, Fehlercodes, Zeichnungspositionen, Werkstattdaten, Rechnungen, erfasste Belegtexte und bereits ausgelesenen PDF-Text. Bilder ohne Text werden über Namen, Zuordnung und Notizen gefunden.
+
+**Tanken und Statistiken** · Strecke zwischen Tankstopps, bis zu fünf abgeschlossene Volltankabschnitte, nach Strecke gewichtete Saisonwerte, bezahlte Dieselpreise und Stationsvergleich. Die Jahreshochrechnung verwendet die Ausgaben nach der ersten Tankfüllung bis zur letzten bei mindestens 30 Tagen Abstand. Für den Servicevergleich werden je bis zu fünf vollständige Abschnitte vor und nach dem ausgewählten Service verwendet. Der Abschnitt über die Reparatur hinweg bleibt unberücksichtigt.
+
+Vor dem Abgleich auf allen Geräten aktualisieren. Frühere Sicherungen werden beim Laden ergänzt. Für eine vollständige Sicherung inklusive Medien den JSON-Export nutzen. Große Videos erhöhen Speicherbedarf und Übertragungsdauer.
+
+## Neu in Version 1.3
 
 **Teile & Betriebsstoffe** · Unter Teile ein Produkt mit Stückpreis oder Gebindegröße und Preis erfassen. OEM- und Artikelnummer sind optional. Für Betriebsstoffe berechnet die App den Literpreis aus dem Gebinde. Beim Eintragen einer Wartung lassen sich Produkte suchen oder direkt anlegen. Ein Produktfoto wird als Anhang in der Fahrzeugakte abgelegt.
 
@@ -82,4 +96,3 @@ Die Module in js trennen Darstellung, Fachlogik, OCR, Dokumente, Katalog, Export
 - Zusätzlich in Chromium geprüft wurden die Einzeldatei mit OCR und Neuladen, alte JSON-Formate anhand nachgebildeter Sicherungen, ein fehlender Anhang und ein Service-Worker-Wechsel ohne Verlust der Daten oder der Anlage.
 - Auf echten Geräten offen sind Kameraverhalten, HEIC, Fotos-App, Safari-Installation, Home-Bildschirm, Sicherheitsabstände, Speichergrenzen großer Backups, ICS-Import sowie ein realer Tankbeleg. GitHub Pages wurde nicht aktiviert. Eine Browser-Vorschau im Chat kann Skripte und Downloads sperren.
 - Drittkomponenten liegen lokal in libraries. Verwendet werden Tesseract.js 6.0.1, tesseract.js-core 6.0.0, deutsche LSTM-Daten über @tesseract.js-data/deu 1.0.0, fflate 0.8.4, jsPDF 4.2.1, PDF.js 4.10.38 und Lucide 0.468.0. Lizenzen liegen in libraries/licenses und assets/fonts. Die Benutzeroberfläche verwendet die Systemschrift.
-

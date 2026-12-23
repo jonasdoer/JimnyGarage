@@ -1,6 +1,6 @@
 import { linesFor, lineText } from './materials.js'
 import {
-  seed,
+  seed, upgrade, optionalLists,
   uid,
   check,
   okDate,
@@ -54,12 +54,12 @@ export function validation(d, files) {
   check(d.manualKm == null || whole(d.manualKm))
   for (const [k, v] of Object.entries(d.vehicle))
     check(k === 'capacity' ? v == null || money(v) : typeof v === 'string')
-  d.templates ??= []
+  upgrade(d)
   const ids = new Set()
   for (const group of [
     'fuel',
     'service',
-    'templates',
+    ...optionalLists,
     'parts',
     'events',
     'drawings',
@@ -73,7 +73,7 @@ export function validation(d, files) {
       check(x && validId(x.id) && !ids.has(x.id), 'Fehlerhafte oder doppelte Eintrags-ID.')
       ids.add(x.id)
       if (!['fuel', 'records'].includes(group)) check(typeof x.name === 'string' && x.name.trim())
-      if (!['plans', 'drawings', 'parts', 'templates'].includes(group) || x.date) check(okDate(x.date))
+      if (!['plans', 'drawings', 'parts', 'templates', 'guides', 'fluids', 'repairs'].includes(group) || x.date) check(okDate(x.date))
       if (['service', 'fuel', 'records'].includes(group) || x.km != null) check(whole(x.km))
       for (const k of ['material', 'hours', 'price', 'cost', 'labour', 'discount', 'l'])
         if (x[k] != null) check(money(x[k]))
@@ -81,13 +81,26 @@ export function validation(d, files) {
       if (x.dueDate) check(okDate(x.dueDate))
       if (x.everyMonths) check(x.everyMonths <= 1200)
       if (group === 'fuel') check(x.l > 0 && x.price > 0 && x.cost > 0 && typeof x.full === 'boolean')
-      if (group === 'service' || group === 'templates') {
+      if (optionalLists.includes(group)) {
+        for (const k of ['related','drawing','guide','plan','linkedService','issue'])
+          if (x[k]) check(validId(x[k]))
+        if (group === 'fluids' && x.capacity != null) check(money(x.capacity) && x.capacity > 0)
+        if (x.parts != null) check(Array.isArray(x.parts) && x.parts.every(validId))
+        if (x.jobs != null) check(Array.isArray(x.jobs) && x.jobs.every(validId))
+        if (x.target) check(okDate(x.target))
+        if (x.estimate != null) check(money(x.estimate))
+        if (group === 'guides') check(Array.isArray(x.parts))
+        if (group === 'fluids') check(validId(x.plan))
+      }
+      if (group === 'service' && x.origin) check(validId(x.origin))
+      if (group === 'service' || group === 'templates' || group === 'repairs') {
         check(Array.isArray(x.jobs) && Array.isArray(x.parts) && x.jobs.every(validId) && x.parts.every(validId))
         if (x.lines !== undefined) {
           check(Array.isArray(x.lines))
           for (const l of x.lines) {
             check(l && validId(l.part) && typeof l.name === 'string' && l.name.trim() &&
               typeof l.num === 'string' && ['Stk.', 'l'].includes(l.unit))
+            if (l.forJob) check(validId(l.forJob))
             check(l.qty === null ? l.price === null :
               (l.unit === 'l' ? money(l.qty) : whole(l.qty)) && l.qty > 0)
             check(l.price === null || (money(l.price) && money(l.price * l.qty)))
@@ -115,7 +128,7 @@ export function validation(d, files) {
       if (group === 'docs')
         check(typeof x.category === 'string' && x.category && !(x.category in Object.prototype))
       for (const [k, v] of Object.entries(x))
-        if (!['jobs', 'parts', 'pins', 'files'].includes(k) && !(k === 'lines' && ['service','templates'].includes(group)))
+        if (!['jobs', 'parts', 'pins', 'files'].includes(k) && !(k === 'lines' && ['service','templates','repairs'].includes(group)))
           check(v === null || ['number', 'boolean', 'string'].includes(typeof v))
     }
   }
@@ -414,6 +427,26 @@ const tables = (d) => ({
   Vorlagen: [
     ['Arbeit', 'Kategorie', 'Material', 'Durchführung', 'Werkstatt'],
     ...(d.templates || []).map(x => [x.name, x.category, used(x, d), x.work, x.shop]),
+  ],
+  Fehler: [
+    ['Datum','km','Bezeichnung','Status','Code','Symptome','Messwerte','Ursache','Maßnahmen'],
+    ...d.issues.map(x=>[x.date,x.km,x.name,x.status,x.code,x.symptoms,x.measurements,x.cause,x.measures]),
+  ],
+  Reparaturplanung: [
+    ['Termin','Arbeit','Status','Priorität','Material','Geschätzt (€)','Werkzeug','Notiz'],
+    ...d.repairs.map(x=>[x.target,x.name,x.status,x.priority,used(x,d),x.estimate,x.tools,x.note]),
+  ],
+  Handbuch: [
+    ['Baugruppe','Bereich','Bezeichnung','Quelle','Anleitung','Werkzeug','Drehmomente','Füllmengen','Link','Notiz'],
+    ...d.guides.map(x=>[x.category,x.system,x.name,x.source,x.steps,x.tools,x.torque,x.fill,x.video,x.note]),
+  ],
+  Betriebsstoffe: [
+    ['Bezeichnung','Manueller Eintrag','Spezifikation','Füllmenge (l)','Quelle','Notiz'],
+    ...d.fluids.map(x=>[x.name,x.current,x.spec,x.capacity,x.source,x.note]),
+  ],
+  Zustand: [
+    ['Stelle','Datum','km','Zustand','Beobachtung','Maßnahmen'],
+    ...d.checks.map(x=>[x.name,x.date,x.km,x.status,x.note,x.treatment]),
   ],
   Wartungsplan: [
     ['Bezeichnung', 'Kategorie', 'Intervall km', 'Intervall Monate', 'Vorgabe Datum', 'Vorgabe km', 'Quelle'],

@@ -175,7 +175,7 @@ export async function receive(api, data, known, files, progress) {
     const f = files[id]
     check(
       f &&
-        /^(image\/(jpeg|png|heic|heif|webp)|application\/pdf)$/.test(f.type) &&
+        /^(image\/(jpeg|png|heic|heif|webp)|video\/(mp4|quicktime|webm)|application\/pdf)$/.test(f.type) &&
         Array.isArray(f.blocks) &&
         f.blocks.length,
       'Anlagenverzeichnis unvollständig.',

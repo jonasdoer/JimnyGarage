@@ -179,6 +179,12 @@ export function number(s, decimals = 2) {
   )
   return Number(s.replace(',', '.'))
 }
+export const fluidJobs = ['m0','m5','m6','m7','m8','m9','m10']
+export const optionalLists = ['templates','issues','repairs','guides','fluids','checks']
+export function upgrade(d) {
+  for (const key of optionalLists) d[key] ??= []
+  return d
+}
 export const seed = () => ({
   version: 3,
   rev: 0,
@@ -203,6 +209,11 @@ export const seed = () => ({
   fuel: [],
   service: [],
   templates: [],
+  issues: [],
+  repairs: [],
+  guides: [],
+  fluids: [],
+  checks: [],
   parts: [],
   records: [],
   costs: [],
@@ -287,7 +298,7 @@ export function fuelStats(d, r = {}) {
     if (!x.full) continue
     if (start && x.km > start.km && inRange(x, r)) {
       const dist = x.km - start.km
-      segments.push({ id: x.id, date: x.date, dist, litres, money, avg: (litres * 100) / dist })
+      segments.push({ id: x.id, date: x.date, startDate: start.date, startKm: start.km, endKm: x.km, dist, litres, money, avg: (litres * 100) / dist })
     }
     litres = money = 0
     start = x

@@ -202,9 +202,13 @@ actions.remove = async (g, id) => {
     if (g === 'parts') preservePartHistory(d, id)
     d[g] = d[g].filter((x) => x.id !== id)
     for (const x of d.docs) if (x.owner === id) x.owner = ''
-    for (const x of [...d.service, ...(d.templates || [])])
+    for (const x of [...d.service, ...d.templates, ...d.repairs, ...d.guides])
       for (const key of ['jobs', 'parts']) if (x[key]) x[key] = x[key].filter((k) => k !== id)
     if (g === 'drawings') for (const x of d.parts) if (x.drawing === id) x.drawing = ''
+    for (const x of [...d.issues, ...d.repairs, ...d.guides, ...d.service, ...d.fluids]) {
+      for (const key of ['related','issue','guide','drawing','linkedService','origin'])
+        if (x[key] === id) delete x[key]
+    }
   })
   close()
   refresh()

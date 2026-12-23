@@ -115,7 +115,7 @@ async function pdfOf(b) {
     standardFontDataUrl: preview ? undefined : new URL('./assets/fonts/', location.href).href,
   }).promise
 }
-async function pdfText(b) {
+export async function pdfText(b) {
   let pdf
   try {
     pdf = await pdfOf(b)
@@ -137,6 +137,7 @@ actions.document = (id) => {
     x = getRow('docs', id) || { id: uid(), date: today(), category: folder || 'Notizen' }
   const owners = [
     ['', 'Ohne Zuordnung'],
+    ...[...d.issues, ...d.repairs, ...d.guides, ...d.checks].map(x => [x.id, 'Werkstatt · ' + x.name]),
     ...d.parts.map((x) => [x.id, 'Teil · ' + x.name]),
     ...d.service.map((x) => [x.id, date(x.date) + ' · ' + x.name]),
     ...d.fuel.map((x) => [x.id, date(x.date) + ' · Tanken ' + x.km + ' km']),
@@ -255,6 +256,25 @@ export function imageIn(paper, b) {
   paper.prepend(img)
 }
 export async function showBlob(b) {
+  if (b.type.startsWith('video/')) {
+    const target = $('.pan')
+    const video = document.createElement('video')
+    video.controls = video.playsInline = true
+    video.style.width = '100%'
+    const url = URL.createObjectURL(b)
+    const observer = new MutationObserver(() => {
+      if (!video.isConnected) {
+        video.pause()
+        URL.revokeObjectURL(url)
+        observer.disconnect()
+      }
+    })
+    $('.zoomtools').hidden = true
+    target.replaceWith(video)
+    observer.observe($('#sheet'), {childList:true,subtree:true})
+    video.src = url
+    return
+  }
   const paper = zoomInit()
   if (b.type !== 'application/pdf') return imageIn(paper, b)
   paper.textContent = 'PDF wird geöffnet …'

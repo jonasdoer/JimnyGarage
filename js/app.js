@@ -6,6 +6,9 @@ import { partsList } from './parts.js'
 import { docList } from './documents.js'
 import { statsSetup } from './statistics.js'
 import './backup.js'
+import { conditionSetup } from './condition.js'
+import { workshopSetup } from './workshop.js'
+import { lookupSetup } from './lookup.js'
 import { startSync } from './sync.js'
 const tabs = [
   ['garage', 'Garage', 'House'],
@@ -55,6 +58,9 @@ state.render = (top) => {
   }
   ;({
     garage: heroSetup,
+    condition: conditionSetup,
+    workshop: workshopSetup,
+    lookup: lookupSetup,
     service: serviceList,
     parts: partsList,
     docs: docList,

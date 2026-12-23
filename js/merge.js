@@ -1,4 +1,4 @@
-import { seed, check } from './model.js'
+import { seed, check, optionalLists } from './model.js'
 
 // Nur die fachlichen Daten wandern zwischen Geräten.
 export function shared(d) {
@@ -43,8 +43,8 @@ export function reconcile(base, local, remote, answers = new Map()) {
   const result = {}
   check(local.version === 3 && remote.version === 3, 'App auf beiden Geräten aktualisieren.')
   for (const group of new Set([...Object.keys(remote), ...Object.keys(local), ...Object.keys(base)])) {
-    // Backups and sync bases before 1.3 have no templates collection.
-    const rowsFor = (data) => group === 'templates' ? data.templates ?? [] : data[group]
+    // Vergleiche ältere Sicherungen ohne die später hinzugekommenen Listen.
+    const rowsFor = (data) => optionalLists.includes(group) ? data[group] ?? [] : data[group]
     const b = rowsFor(base), l = rowsFor(local), r = rowsFor(remote)
     if (Array.isArray(b)) {
       const [before, here, there] = [b, l, r].map((rows) => new Map(rows.map((row) => [row.id, row])))

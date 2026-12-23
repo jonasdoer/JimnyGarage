@@ -232,10 +232,11 @@ actions.service = (id, job, part) => editService({ id, job, part })
 actions.startTemplate = (id) => editService({ source: getRow('templates', id) })
 actions.repeat = (id) => editService({ source: getRow('service', id) })
 
-function editService({ id, job, part, template = false, source }) {
+actions.fromWorkshop = (source) => editService({ source, origin: source.id })
+function editService({ id, job, part, template = false, source, origin }) {
   const d = get(), p = getRow('plans', job), product = getRow('parts', part)
   const x = (id && getRow(template ? 'templates' : 'service', id)) || {
-    id: uid(), date: today(), category: source?.category || (job === 'm19' ? 'TÜV' : 'Wartung'),
+    id: uid(), date: today(), ...(origin ? {origin, note: source.note} : {}), category: source?.category || (job === 'm19' ? 'TÜV' : 'Wartung'),
     jobs: source?.jobs || (job ? [job] : []),
     name: source?.name || p?.name || '',
     used: source?.used || '', work: source?.work, shop: source?.shop,
@@ -243,9 +244,10 @@ function editService({ id, job, part, template = false, source }) {
   }
   const f = modal(
     template ? (id ? 'Vorlage bearbeiten' : 'Neue Wartungsvorlage') :
-      id ? 'Serviceeintrag' : source?.date ? 'Wartung wiederholen' : 'Service eintragen',
+      id ? 'Serviceeintrag' : origin ? 'Reparatur abschließen' : source?.date ? 'Wartung wiederholen' : 'Service eintragen',
     (template ? '<p>Erst die durchgeführte Wartung zählt für Kosten und Fälligkeiten.</p>' :
       id ? btn('repeat:' + id, 'Wartung wiederholen', 'RefreshCw', 'btn wide') :
+      origin ? '<p>Erst beim Speichern wird der Vorgang abgeschlossen. Bitte tatsächliche Kosten und Kilometerstand eintragen.</p>' :
       source ? '<p>Material und Preise übernommen. Bitte vor dem Speichern prüfen.</p>' : '') +
     field('name', 'Arbeit', x.name, 'text', 'required list="jobs" placeholder="z. B. Motorölwechsel"') +
       '<datalist id="jobs">' +
@@ -274,12 +276,15 @@ function editService({ id, job, part, template = false, source }) {
         '<small>Eine Materialpauschale ersetzt die Materialsumme. Ein Gesamtbetrag ersetzt Arbeit und Material.</small>' +
         '<div class="bar"><b>Gesamtkosten</b><strong class="gross"></strong></div>' +
         field('note', 'Notizen', x.note, 'area') +
+        (getRow('repairs',x.origin) ? row('repair:'+x.origin,'Wrench','Reparaturplanung öffnen') :
+          getRow('issues',x.origin) ? row('issue:'+x.origin,'ListChecks','Fehlerprotokoll öffnen') : '') +
         attached(x.id) +
         uploads('bills', 'Rechnungen und Belege') +
         pair(uploads('before', 'Vorher'), uploads('after', 'Nachher')) +
         uploads('photos', 'Weitere Fotos')),
     async (v, form) => {
       if (template) return saveTemplate(v, x.id)
+      // Nur eine bestätigte Buchung darf den Werkstattvorgang abschließen.
       check(v.km != null, 'Bitte den Kilometerstand eingeben.')
       const { lines, parts, sum } = readMaterials()
       const y = { ...x, ...v, jobs: selected(), lines, parts,
@@ -316,6 +321,18 @@ function editService({ id, job, part, template = false, source }) {
         delete y.everyMonths
         if (!id || y.date !== x.date || y.km !== x.km) applyService(data, y)
         else applyService(data, { ...y, jobs: y.jobs.filter((k) => !x.jobs.includes(k)) })
+        if (origin) {
+          const repair = data.repairs.find(r => r.id === origin)
+          const issue = data.issues.find(i => i.id === (repair?.issue || origin))
+          check(repair || issue, 'Der Vorgang fehlt.')
+          for (const item of [repair, issue].filter(Boolean)) {
+            if (item === issue && repair && item.linkedService) continue
+            check(!item.linkedService, 'Der Vorgang ist schon im Serviceheft.')
+            item.status = item === repair ? 'Erledigt' : 'Behoben'
+            item.linkedService = y.id
+            item.updated = Date.now()
+          }
+        }
         put(data, 'service', y)
         for (const [key, folder] of [
           ['bills', 'Werkstattrechnungen'],

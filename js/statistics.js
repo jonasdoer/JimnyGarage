@@ -44,6 +44,7 @@ import {
   segment,
   metric,
 } from './ui.js'
+import { insights, compareSetup } from './insights.js'
 import { attached } from './documents.js'
 let mode = 'all',
   month = today().slice(0, 7),
@@ -255,7 +256,7 @@ pages.stats = () => {
     (!d.vehicle.capacity
       ? link('vehicle', 'Tankkapazität für Reichweite ergänzen')
       : '<p>Reichweite pro vollem Tank beim gewählten Durchschnitt.</p>') +
-    '</section></div>'
+    '</section></div>' + insights(d, s)
   )
 }
 function ring(rows) {
@@ -382,6 +383,7 @@ actions.costs = (id) => {
   )
 }
 export function statsSetup() {
+  if ($('#compareRepair')) compareSetup(get(), fuelStats(get(), range()).segments)
   for (const [sel, fn] of Object.entries({
     '[name=month]': (s) => (month = s),
     '#year': (s) => (year = s),

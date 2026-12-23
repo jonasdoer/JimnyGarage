@@ -1,4 +1,4 @@
-import { seed, uid, check } from './model.js'
+import { seed, uid, check, upgrade } from './model.js'
 let db,
   current,
   files = new Map()
@@ -57,7 +57,7 @@ export async function openDB() {
     volatile = true
     db = null
   }
-  if (current) current.templates ??= []
+  if (current) upgrade(current)
   if (!current) {
     current = seed()
     if (preview) {
@@ -80,7 +80,7 @@ export function refs(d) {
 export function decode(s) {
   const m = /^data:([-\w+./]+);base64,([A-Za-z0-9+/=]+)$/.exec(s)
   check(
-    m && /^(image\/(jpeg|png|heic|heif|webp)|application\/pdf)$/i.test(m[1]),
+    m && /^(image\/(jpeg|png|heic|heif|webp)|video\/(mp4|quicktime|webm)|application\/pdf)$/i.test(m[1]),
     'Dateiformat nicht unterstützt.',
   )
   const bytes = Uint8Array.fromBase64
@@ -107,11 +107,14 @@ export function fileOf(f) {
       heif: 'image/heif',
       webp: 'image/webp',
       pdf: 'application/pdf',
+      mp4: 'video/mp4',
+      mov: 'video/quicktime',
+      webm: 'video/webm',
     }[f.name.split('.').pop().toLowerCase()] || f.type
   check(
-    ['image/jpeg', 'image/png', 'image/heic', 'image/heif', 'image/webp', 'application/pdf'].includes(type) &&
+    ['image/jpeg', 'image/png', 'image/heic', 'image/heif', 'image/webp', 'application/pdf', 'video/mp4', 'video/quicktime', 'video/webm'].includes(type) &&
       f.size,
-    'Erlaubt sind PDF, JPEG, PNG, WebP und HEIC/HEIF.',
+    'Erlaubt sind PDF, JPEG, PNG, WebP, HEIC/HEIF, MP4, MOV und WebM.',
   )
   return f.slice(0, f.size, type)
 }

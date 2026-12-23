@@ -1,4 +1,4 @@
-import { cents, check, matches, number, unitPrice, productName, fromPart } from './model.js'
+import { fluidJobs, cents, check, matches, number, unitPrice, productName, fromPart } from './model.js'
 export { unitPrice, productName, fromPart, linesFor } from './model.js'
 import { get } from './database.js'
 import { $, $$, h, field, pair, round, eur, heading, row, empty, run, actions } from './ui.js'
@@ -33,7 +33,7 @@ export function materialEditor(f, initial, allowUnknown = false) {
     check(qty > 0 || (qty == null && allowUnknown && line.qty == null && price == null),
       'Bitte eine positive Menge für ' + line.name + ' eintragen.')
     check(price == null || price * qty < 1e9, 'Bitte Menge und Einzelpreis prüfen.')
-    return { ...line, qty, price }
+    return { ...line, qty, price, forJob: $('.forJob',el)?.value || '' }
   }
   function calculate(strict = false) {
     const data = []
@@ -84,6 +84,9 @@ export function materialEditor(f, initial, allowUnknown = false) {
       pair(field('', liquid ? 'Menge (l)' : 'Stückzahl', item.qty, liquid ? 'n3' : 'n0',
         'class="qty" placeholder="' + (allowUnknown && item.qty == null ? 'Offen' : 'Menge') + '"'),
         field('', '€ / ' + item.unit, item.price, 'n4', 'class="rate" placeholder="Offen"'))
+    if (liquid) el.innerHTML += field('', 'Einsatzbereich', item.forJob,
+      [['','Automatisch bei einem Wechsel'],...get().plans.filter(p=>fluidJobs.includes(p.id)).map(p=>[p.id,p.name])],
+      'class="forJob"')
     const current = get().parts.find(p => p.id === item.part)
     if (!allowUnknown && current && (current.unit || 'Stk.') === item.unit &&
         current.price != null && item.price !== unitPrice(current)) {

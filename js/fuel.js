@@ -42,7 +42,7 @@ export function scanActions() {
     '</div>'
   )
 }
-export function fuelRow(x, seg) {
+export function fuelRow(x, seg, distance) {
   return row(
     'fuel:' + x.id,
     'Fuel',
@@ -52,13 +52,15 @@ export function fuelRow(x, seg) {
       fmt(x.l, 2) +
       ' l · ' +
       (x.full ? 'Voll' : 'Teil') +
+      (distance > 0 ? ' · ' + km(distance) : '') +
       (seg ? ' · ' + fmt(seg.avg, 2) + ' l/100 km' : ''),
     eur(x.cost),
   )
 }
 pages.fuel = () => {
   const d = get(),
-    s = fuelStats(d)
+    s = fuelStats(d),
+    previous = new Map(s.rows.map((x, i) => [x.id, s.rows[i-1]?.km]))
   return (
     header(
       'Tankbuch',
@@ -82,6 +84,7 @@ pages.fuel = () => {
     row('go:stats', 'ChartNoAxesCombined', 'Statistiken', 'Verbrauch, Preise und Strecken') +
     '</div></section><section>' +
     heading('Tankverlauf') +
+    '<small>Strecke seit dem vorherigen Tankstopp, auch bei Teilbetankungen.</small>' +
     '<div class="card">' +
     (d.fuel
       .slice()
@@ -90,6 +93,7 @@ pages.fuel = () => {
         fuelRow(
           x,
           s.segments.find((y) => y.id === x.id),
+          x.km - previous.get(x.id),
         ),
       )
       .join('') ||
@@ -108,6 +112,7 @@ function openFuel(id, file) {
       full: true,
       kind: file ? '' : d.vehicle.fuel,
     }
+  const stops = d.fuel.filter(t => t.id !== x.id).sort((a,b) => b.km - a.km)
   let photo = file,
     derived = '',
     scanning = false
@@ -124,6 +129,7 @@ function openFuel(id, file) {
       '</details><div id="review"></div>' +
       pair(field('date', 'Datum', x.date, 'date', 'required'), field('time', 'Uhrzeit', x.time, 'time')) +
       field('km', 'Kilometerstand', x.km, 'n0', 'required placeholder="Tachostand in km"') +
+      '<small id="tripDistance"></small>' +
       pair(field('l', 'Liter', x.l, 'n3'), field('price', 'Preis pro Liter (€)', x.price, 'n3')) +
       pair(field('cost', 'Bezahlt (€)', x.cost, 'n2'), field('discount', 'Rabatt (€)', x.discount, 'n2')) +
       '<small id="auto">Zwei Werte genügen. Der Betrag enthält bereits den Rabatt.</small>' +
@@ -166,6 +172,17 @@ function openFuel(id, file) {
     delKey('fuel', id),
   )
   const el = (k) => f.elements.namedItem(k)
+  function tripDistance() {
+    const hint = $('#tripDistance', f)
+    hint.textContent = ''
+    try {
+      const current = number(el('km').value,0)
+      const prev = stops.find(t => t.km < current)
+      if (prev) hint.textContent = km(current - prev.km) + ' seit dem Tankstopp am ' + date(prev.date)
+    } catch { /* Eingabe noch nicht vollständig */ }
+  }
+  tripDistance()
+  el('km').addEventListener('input', tripDistance)
   const calc = (key) => {
     const keys = ['l', 'price', 'cost']
     if (derived === key) derived = ''

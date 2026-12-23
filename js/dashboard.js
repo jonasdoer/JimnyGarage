@@ -119,6 +119,9 @@ pages.garage = () => {
  <button class="mileage" data-a="record"><span><small>${icon('Gauge', 19)}Kilometerstand</small><strong>${fmt(odo(d))} <em>km</em></strong></span><i>${icon('Pencil', 18)}</i></button>
  <div class="quickbar"><button class="scan" data-a="camera">${icon('ScanLine', 26)}<span>Tankbeleg<br>scannen</span></button>
  ${quick('fuel', 'Tanken', 'Fuel')}${quick('service', 'Service', 'Wrench')}${quick('findPart', 'Teile', 'Search')}</div>
+ <div class="card">${row('go:workshop','Wrench','Werkstatt',
+   d.issues.filter(x=>x.status!=='Behoben').length + ' offene Fehler · ' +
+   d.repairs.filter(x=>x.status!=='Erledigt').length + ' geplante Reparaturen')}<button class="row" data-a="go:lookup">${icon('Search')}<span class="grow">Garage durchsuchen</span>${icon('ChevronRight',16)}</button></div>
  ${heading('Überblick', link('go:stats', 'Statistiken'))}
  <div class="grid overview">
  ${metric('Ø Verbrauch', fmt(s.avg, 2), 'l/100 km', 'Droplets', 'go:stats')}
@@ -244,6 +247,8 @@ pages.more = () =>
     'Fahrzeugdaten',
     get().vehicle.make + ' ' + get().vehicle.model + ' · ' + km(odo(get())),
   ) +
+  row('go:workshop','Wrench','Werkstatt','Fehler, Reparaturen, Handbuch und Betriebsstoffe') +
+  row('go:lookup','Search','Garage durchsuchen') +
   row('go:log', 'Gauge', 'Kilometerstände') +
   row(
     'go:docs',
@@ -269,7 +274,7 @@ pages.more = () =>
   row('go:data', 'Database', 'Daten und Sicherung') +
   row('settings', 'Settings2', 'Einstellungen') +
   '</div></section></div>' +
-  '<div class="footnote">Jimny Garage · Version 1.3<br><span id="offlineState">' +
+  '<div class="footnote">Jimny Garage · Version 1.4<br><span id="offlineState">' +
   h(offline) +
   '</span></div>'
 pages.data = () =>
