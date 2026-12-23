@@ -467,7 +467,7 @@ em {
 .quickbar {
   display: grid;
   grid-template-columns: 1.72fr repeat(3, 1fr);
-  margin: 14px 0 2px;
+  margin: 14px 0;
   gap: 9px;
 }
 .quick,
@@ -1192,7 +1192,7 @@ dialog #toast {
     color: var(--green);
   }
   .quickbar {
-    margin: 18px 0 0;
+    margin: 18px 0;
     gap: 12px;
   }
   .mileage {

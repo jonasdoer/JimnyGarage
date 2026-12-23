@@ -119,9 +119,12 @@ pages.garage = () => {
  <button class="mileage" data-a="record"><span><small>${icon('Gauge', 19)}Kilometerstand</small><strong>${fmt(odo(d))} <em>km</em></strong></span><i>${icon('Pencil', 18)}</i></button>
  <div class="quickbar"><button class="scan" data-a="camera">${icon('ScanLine', 26)}<span>Tankbeleg<br>scannen</span></button>
  ${quick('fuel', 'Tanken', 'Fuel')}${quick('service', 'Service', 'Wrench')}${quick('findPart', 'Teile', 'Search')}</div>
- <div class="card">${row('go:workshop','Wrench','Werkstatt',
-   d.issues.filter(x=>x.status!=='Behoben').length + ' offene Fehler · ' +
-   d.repairs.filter(x=>x.status!=='Erledigt').length + ' geplante Reparaturen')}<button class="row" data-a="go:lookup">${icon('Search')}<span class="grow">Garage durchsuchen</span>${icon('ChevronRight',16)}</button></div>
+ <div class="card">
+   ${row('go:workshop', 'Wrench', 'Werkstatt',
+     d.issues.filter(x => x.status !== 'Behoben').length + ' offene Fehler · ' +
+     d.repairs.filter(x => x.status !== 'Erledigt').length + ' geplante Reparaturen')}
+   ${row('go:lookup', 'Search', 'Garage durchsuchen')}
+ </div>
  ${heading('Überblick', link('go:stats', 'Statistiken'))}
  <div class="grid overview">
  ${metric('Ø Verbrauch', fmt(s.avg, 2), 'l/100 km', 'Droplets', 'go:stats')}
